@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sky Overhead</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230c1d3f' stroke='%23ebe3c8' stroke-width='3'/%3E%3Ccircle cx='21' cy='11' r='2.5' fill='%23ffd166'/%3E%3C/svg%3E">
+<style>
+:root{--slate:#20394f;--deep:#182c3f;--line:#48647c;--card:#ebe3c8;--ink:#1b2c3c;--text:#eef2f0;--soft:#b5c6d1;--sun:#ffd166;
+ --g0:#ff9166;--g1:#8fd0ff;--g2:#7fe3c0;--g3:#ffd166;--g4:#d2b0ff;--g5:#f1f4f2}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--slate);color:var(--text);font:16px/1.45 Futura,"Century Gothic","Avenir Next","URW Gothic",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 372px;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#stage{position:relative;min-height:0;min-width:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+canvas.hit{cursor:pointer}canvas.drag{cursor:grabbing}
+#tip{position:absolute;pointer-events:none;background:var(--card);color:var(--ink);padding:3px 9px;border-radius:3px;font-size:14px;white-space:nowrap;transform:translate(-50%,-170%);display:none}
+#tools{position:absolute;left:16px;top:16px;display:flex;flex-direction:column;gap:6px}
+#tools button{width:40px;height:40px;border:1px solid var(--line);background:var(--deep);border-radius:50%;font-size:19px;line-height:1}
+#tools button:hover,.ghost:hover{border-color:var(--card)}
+#modes{display:flex;flex-direction:column;gap:4px;margin-top:6px;align-items:flex-start}
+#tools #modes button{width:auto;height:32px;border-radius:16px;padding:0 13px;font-size:14px;white-space:nowrap}
+#tools #modes button[aria-pressed=true]{background:var(--card);color:var(--ink);border-color:var(--card)}
+#conebox{position:absolute;left:16px;bottom:42px;background:rgba(16,28,40,.85);border:1px solid var(--line);border-radius:6px;padding:6px 10px;display:flex;gap:8px;align-items:center;font-size:14px;flex-wrap:wrap;max-width:calc(100% - 32px)}
+#conebox input{width:130px}
+aside{grid-row:1/3;grid-column:2;background:var(--deep);padding:22px 22px 14px;overflow:auto;display:flex;flex-direction:column;gap:20px;min-width:0}
+h1{font-size:27px;font-weight:500;margin:0;line-height:1.15;text-wrap:balance}
+h2{font-size:17px;font-weight:500;margin:0 0 6px}
+p{margin:0}.soft{color:var(--soft);font-size:14px}
+#sub{margin-top:6px}
+form{display:flex;gap:6px;margin-top:12px}
+input[type=text],input[type=search]{min-width:0;width:100%;background:var(--slate);border:1px solid var(--line);border-radius:4px;padding:8px 10px}
+::placeholder{color:#a3b8c5;opacity:1}
+.main{background:var(--card);color:var(--ink);border:0;border-radius:4px;padding:8px 14px;white-space:nowrap}
+.ghost{background:none;border:1px solid var(--line);border-radius:4px;padding:6px 12px;font-size:14px}
+#here{margin-top:6px;width:100%}
+#choices button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 0;font-size:14px}
+#choices button:hover{color:var(--sun)}
+#msg{color:var(--sun);font-size:14px;margin-top:8px}#msg:empty{display:none}
+.rows label{display:flex;align-items:center;gap:10px;padding:4px 0;cursor:pointer}
+.rows input{appearance:none;width:16px;height:16px;border-radius:50%;border:2px solid var(--c,var(--card));margin:0;flex:none;cursor:pointer}
+.rows input:checked{background:var(--c,var(--card))}
+.rows b{margin-left:auto;font-weight:400;font-variant-numeric:tabular-nums;color:var(--soft)}
+.more{margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
+#list{list-style:none;margin:8px 0 0;padding:0}
+#list button{display:flex;width:100%;gap:9px;align-items:center;background:none;border:0;border-bottom:1px solid #2d465b;padding:6px 0;text-align:left;font-size:15px}
+#list button:hover{color:var(--sun)}
+#list i{width:8px;height:8px;border-radius:50%;flex:none}
+#list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list b{margin-left:auto;font-weight:400;color:var(--soft);font-size:14px;white-space:nowrap}
+#pick{background:var(--card);color:var(--ink);padding:14px 16px;border-radius:4px;position:relative}
+#pick h2{font-size:21px;padding-right:30px;overflow-wrap:anywhere;line-height:1.2}
+#pick .x{position:absolute;right:8px;top:8px;width:32px;height:32px;background:none;border:0;font-size:22px;line-height:1}
+#pick :focus-visible{outline-color:#20394f}
+#pick p{font-size:14px;margin-top:8px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:8px 0 0;font-size:15px}dt{opacity:.78}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#time{grid-column:1;padding:8px 24px 16px;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center}
+#clock{font-size:19px;font-variant-numeric:tabular-nums;min-width:210px}
+input[type=range]{width:100%;accent-color:var(--card);height:24px;margin:0}
+footer{margin-top:auto;border-top:1px solid var(--line);padding-top:10px;font-size:13px;color:var(--soft)}
+footer a{color:inherit}footer .btns{display:flex;gap:8px;margin:8px 0}
+[hidden]{display:none!important}
+#red{position:fixed;inset:0;background:#f00;mix-blend-mode:multiply;pointer-events:none;z-index:9;display:none}
+.red #red{display:block}
+html.red{--slate:#101010;--deep:#1a1a1a;--card:#8c8c8c;--ink:#000;--line:#555;--text:#ccc;--soft:#aaa}
+@media(max-width:820px){html,body{height:auto}body{display:block;overflow:auto}#stage{height:min(135vw,74vh)}#time{grid-template-columns:1fr auto;padding:8px 16px 16px;gap:4px 12px}#time input{grid-column:1/3;grid-row:2}aside{padding:18px 16px}#tools{left:8px;top:8px}}
+</style></head><body>
+<main id="stage"><canvas id="c" role="img" aria-label="Map of the whole sky above you. The centre is straight up and the rim is the horizon. The list beside it names what is highest."></canvas><div id="tip"></div>
+<div id="tools"><button id="zin" aria-label="Zoom in" title="Zoom in">+</button><button id="zout" aria-label="Zoom out" title="Zoom out">−</button><div id="modes" role="group" aria-label="View"><button type="button" data-v="look">Look up</button><button type="button" data-v="dome">Dome</button><button type="button" data-v="space">From space</button></div></div>
+<div id="conebox" hidden><label for="cone">Cone edge</label><input type="range" id="cone" min="0" max="60" step="1"><span id="conev"></span></div></main>
+<aside>
+ <section><h1 id="head">What’s above you?</h1><p class="soft" id="sub">Set a location to see every active satellite over it.</p>
+  <form id="f"><input type="text" id="q" placeholder="Address or lat, lon" aria-label="Address, or latitude and longitude" autocomplete="off"><button class="main">Find</button></form>
+  <button class="ghost" id="here" type="button">Use this device’s location</button>
+  <div id="choices"></div><p id="msg" role="status"></p></section>
+ <section id="pick" hidden></section>
+ <section><h2>Satellites</h2><div class="rows" id="groups"></div>
+  <div class="rows more"><label><input type="checkbox" id="lit"><span>Only ones in sunlight</span></label><label><input type="checkbox" id="high"><span>Hide anything below 10°</span></label></div></section>
+ <section><h2>Sky</h2><div class="rows" id="layers"></div></section>
+ <section><h2>Highest in the sky</h2><input type="search" id="s" placeholder="Search satellites overhead" aria-label="Search satellites overhead"><ul id="list"></ul></section>
+ <footer><p id="age"></p><p id="net" hidden></p><button class="ghost" id="retry" hidden>Try the download again</button><div class="btns"><button class="ghost" id="night" aria-pressed="false">Red night light</button><button class="ghost" id="quit">Quit app</button></div>
+ <p>Orbits from <a href="https://celestrak.org" target="_blank" rel="noopener">CelesTrak</a>. Stars from <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a>. Coastlines from <a href="https://github.com/topojson/world-atlas" target="_blank" rel="noopener">world-atlas</a> (Natural Earth). Address search © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p></footer>
+</aside>
+<div id="time"><div id="clock"></div><input type="range" id="off" min="-720" max="720" step="1" value="0" aria-label="Time, up to 12 hours either side of now"><button class="ghost" id="now">Back to now</button></div>
+<div id="red"></div>
+<script src="engine.js"></script>
+<script>
+const $ = i => document.getElementById(i), D = Math.PI / 180, cv = $('c'), g = cv.getContext('2d');
+// Where the answers come from: engine.js when this page runs on its own (the phone version), else the Java app.
+const api = window.SkyEngine || (() => {
+  const get = async (u, o) => { const r = await fetch(u, o); if (!r.ok) throw new Error(r.status); return r.json() };
+  return {
+    sky: (lat, lon, t, step) => get(`/api/sky?lat=${lat}&lon=${lon}&t=${t}&step=${step}`),
+    space: (t, step) => get(`/api/space?t=${t}&step=${step}`),
+    catalog: () => get('/api/catalog'),
+    track: (id, lat, lon, t) => get(`/api/track?id=${encodeURIComponent(id)}&lat=${lat}&lon=${lon}&t=${t}`),
+    place: q => get('/api/place?q=' + encodeURIComponent(q)),
+    retry: () => get('/api/retry', {method: 'POST', headers: {'X-Sky': '1'}}),
+    quit: () => fetch('/api/quit', {method: 'POST', headers: {'X-Sky': '1'}}),
+    data: n => get('/data/' + n),
+    stopped: 'The app has stopped. Start Sky Overhead again, then reload this page.'
+  };
+})();
+const GROUPS = ['Space stations and visitors', 'Starlink', 'Other internet constellations', 'Navigation', 'Geosynchronous', 'Everything else'];
+const LAYERS = {stars: 'Stars', lines: 'Constellations', planets: 'Sun, Moon and planets', deep: 'Galaxies, clusters and nebulae'};
+const FONT = ' Futura,"Century Gothic","Avenir Next","URW Gothic",system-ui,sans-serif';
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
+};
+let here = store.get('place', null), on = store.get('groups', [1, 1, 1, 1, 1, 1]), lay = store.get('layers', {stars: 1, lines: 1, planets: 1, deep: 1});
+let sky = null, offset = 0, face = 180, zoom = 1, pan = [0, 0], sel = null, track = null, drag = null, hover = null;
+let W = 0, H = 0, R = 0, CX = 0, CY = 0, hits = [], stars = [], lines = [], names = [], deep = [], starMsg = '';
+// view 'look': first-person, facing look.az, head tilted up look.alt, seeing look.fov degrees across. 'dome': the whole-sky disc.
+let view = store.get('view', 'look'), look = store.get('look', {az: 180, alt: 40, fov: 110}), Z = 1;
+let CF = [0, 1, 0], CR = [1, 0, 0], CU = [0, 0, 1], S = 1;
+const now = () => Date.now() + offset * 60000;
+const TOUCH = matchMedia('(pointer: coarse)').matches;   // a phone or tablet: talk about pinching and tapping
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const col = GROUPS.map((_, i) => css('--g' + i));
+const el = (t, txt, c) => { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (c) e.className = c; return e };
+
+/* ---------- star data: J2000 RA/Dec in degrees, precessed to today as unit vectors ---------- */
+const T = (Date.now() / 864e5 + 2440587.5 - 2451545) / 36525, AS = D / 3600;
+const P1 = (2306.2181 * T + .30188 * T * T) * AS, P2 = (2306.2181 * T + 1.09468 * T * T) * AS, P3 = (2004.3109 * T - .42665 * T * T) * AS;
+function vec([ra, de]) {
+  const x = Math.cos(de * D) * Math.cos(ra * D), y = Math.cos(de * D) * Math.sin(ra * D), z = Math.sin(de * D);
+  const x1 = Math.cos(P1) * x - Math.sin(P1) * y, y1 = Math.sin(P1) * x + Math.cos(P1) * y;
+  const x2 = Math.cos(P3) * x1 - Math.sin(P3) * z, z2 = Math.sin(P3) * x1 + Math.cos(P3) * z;
+  return [Math.cos(P2) * x2 - Math.sin(P2) * y1, Math.sin(P2) * x2 + Math.cos(P2) * y1, z2];
+}
+// Brightest stars, used until the full catalogue arrives: name, RA, Dec, magnitude, colour index
+const BRIGHT = [['Sirius',101.287,-16.716,-1.46,0],['Canopus',95.988,-52.696,-.74,.15],['Arcturus',213.915,19.182,-.05,1.23],['Rigil Kentaurus',219.902,-60.834,-.27,.71],['Vega',279.235,38.784,.03,0],['Capella',79.172,45.998,.08,.8],['Rigel',78.634,-8.202,.13,-.03],['Procyon',114.825,5.225,.34,.42],['Achernar',24.429,-57.237,.46,-.16],['Betelgeuse',88.793,7.407,.5,1.85],['Hadar',210.956,-60.373,.61,-.23],['Altair',297.696,8.868,.76,.22],['Acrux',186.65,-63.099,.76,-.24],['Aldebaran',68.98,16.509,.86,1.54],['Antares',247.352,-26.432,.96,1.83],['Spica',201.298,-11.161,.97,-.23],['Pollux',116.329,28.026,1.14,1],['Fomalhaut',344.413,-29.622,1.16,.09],['Deneb',310.358,45.28,1.25,.09],['Mimosa',191.93,-59.689,1.25,-.23],['Regulus',152.093,11.967,1.35,-.11],['Castor',113.65,31.888,1.58,.03],['Bellatrix',81.283,6.35,1.64,-.22],['Alnilam',84.053,-1.202,1.69,-.18],['Alnitak',85.19,-1.943,1.77,-.21],['Dubhe',165.932,61.751,1.79,1.07],['Alkaid',206.885,49.313,1.86,-.19],['Polaris',37.955,89.264,1.98,.6]];
+stars = BRIGHT.map(([n, a, d, m, b]) => ({n, v: vec([a, d]), m, b}));
+const grab = n => api.data(n);
+(async () => {
+  try {
+    const [s, nm] = await Promise.all([grab('stars.6.json'), grab('starnames.json')]);
+    stars = s.features.map(f => {
+      const n = nm[f.id] || {};
+      return {n: n.name || '', alt: n.desig ? `${n.desig} ${n.c || ''}`.trim() : `HIP ${f.id}`, v: vec(f.geometry.coordinates), m: +f.properties.mag, b: +f.properties.bv || 0};
+    });
+  } catch { starMsg = 'The full star catalogue could not be downloaded, so only the brightest stars are shown.' }
+  try {
+    const [l, c] = await Promise.all([grab('constellations.lines.json'), grab('constellations.json')]);
+    lines = l.features.flatMap(f => f.geometry.coordinates.map(a => a.map(vec)));
+    names = c.features.map(f => ({n: f.properties.name, v: vec(f.geometry.coordinates), r: +f.properties.rank || 3}));
+  } catch {}
+  try {
+    deep = (await grab('messier.json')).features.map(f => ({n: f.properties.alt || f.properties.name, id: f.properties.name, d: f.properties.desig, m: f.properties.mag, v: vec(f.geometry.coordinates)}));
+  } catch {}
+})();
+
+/* ---------- projection: straight up at the centre, horizon at the rim, as seen looking up ---------- */
+function size() {
+  const r = $('stage').getBoundingClientRect(), d = devicePixelRatio || 1;
+  W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+  R = Math.max(60, Math.min(W, H) / 2 - 42);
+}
+new ResizeObserver(size).observe($('stage')); size();
+function xy(az, e) {
+  if (view == 'dome') { const a = (az - face + 180) * D, r = (90 - e) / 90 * R * zoom; return [CX - Math.sin(a) * r, CY - Math.cos(a) * r] }
+  // Stereographic camera, as in planetarium software: straight lines of sight, shapes kept true near the edges.
+  const ce = Math.cos(e * D), p = [ce * Math.sin(az * D), ce * Math.cos(az * D), Math.sin(e * D)];
+  const z = p[0] * CF[0] + p[1] * CF[1] + p[2] * CF[2];
+  if (z < -0.4) return [NaN, NaN];                                   // behind you
+  const k = 2 / (1 + z) * S;
+  return [CX + k * (p[0] * CR[0] + p[1] * CR[1] + p[2] * CR[2]), CY - k * (p[0] * CU[0] + p[1] * CU[1] + p[2] * CU[2])];
+}
+function camera() { // forward, right and up directions (east, north, up components) for the way you're facing
+  if (Math.abs(look.alt) < .3) look.alt = .3;
+  const a = look.az * D, h = look.alt * D;
+  CF = [Math.cos(h) * Math.sin(a), Math.cos(h) * Math.cos(a), Math.sin(h)]; CR = [Math.cos(a), -Math.sin(a), 0];
+  CU = [CR[1] * CF[2] - CR[2] * CF[1], CR[2] * CF[0] - CR[0] * CF[2], CR[0] * CF[1] - CR[1] * CF[0]];
+  S = Math.max(W, H) / 2 / (2 * Math.tan(look.fov * D / 4));
+}
+const seen = p => isFinite(p[0]) && p[0] > -40 && p[1] > -40 && p[0] < W + 40 && p[1] < H + 40;
+let cL, sL, cP, sP;
+function eq(v) { // equatorial vector -> azimuth, elevation
+  const c = v[0] * cL + v[1] * sL, s = v[0] * sL - v[1] * cL;
+  return [Math.atan2(-s, cP * v[2] - sP * c) / D, Math.asin(Math.max(-1, Math.min(1, sP * v[2] + cP * c))) / D];
+}
+const uv = (a, e) => [Math.cos(e * D) * Math.sin(a * D), Math.cos(e * D) * Math.cos(a * D), Math.sin(e * D)];
+function where(s, k) { // satellite position between the two samples the server sent
+  const a = s._a || (s._a = uv(s[3], s[4])), b = s._b || (s._b = uv(s[5], s[6]));
+  const x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k, z = a[2] + (b[2] - a[2]) * k;
+  return [(Math.atan2(x, y) / D + 360) % 360, Math.atan2(z, Math.hypot(x, y)) / D];
+}
+const frac = () => (now() - sky.t) / sky.step;
+const mix = (a, b, t) => 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)) + ')';
+function skyColour(h) { // the dome takes the colour of the real sky for the Sun's height
+  const n = [9, 22, 52], tw = [38, 62, 112], d = [36, 92, 142];
+  return h < -18 ? mix(n, n, 0) : h < -4 ? mix(n, tw, (h + 18) / 14) : h < 8 ? mix(tw, d, (h + 4) / 12) : mix(d, d, 0);
+}
+const starColour = b => b < 0 ? '#cfe0ff' : b < .4 ? '#f4f7ff' : b < .9 ? '#fff6e0' : b < 1.4 ? '#ffe0b0' : '#ffc595';
+const PLANET = {Sun: '#ffd166', Mars: '#ff9c78', Jupiter: '#ffe9c4', Saturn: '#f3dc9c', Uranus: '#a9e4e6', Neptune: '#98b8ff'};
+const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const compass = a => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(a / 45) % 8];
+const shown = (s, e) => on[s[2]] && e >= ($('high').checked ? 10 : 0) && (!$('lit').checked || s[9]);
+
+function label(t, x, y, f, c) { g.font = f + FONT; g.fillStyle = c; g.fillText(t, x, y) }
+function dot(x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill() }
+function ring(x, y, r) { g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke() }
+
+function draw() {
+  const red = document.documentElement.classList.contains('red'), sunEl = sky ? sky.bodies[0][2] : -30, rr = R * zoom;
+  g.clearRect(0, 0, W, H); hits = [];
+  if (view == 'look') return drawLook(red, sunEl);
+  if (view == 'space') return drawSpace(red);
+  Z = zoom; CX = W / 2 + pan[0]; CY = H / 2 + pan[1];
+  // dial
+  dot(CX, CY, rr + 30, css('--card'));
+  g.strokeStyle = css('--ink'); g.lineWidth = 1; g.beginPath();
+  for (let a = 0; a < 360; a += 5) {
+    const t = (a - face + 180) * D, l = a % 10 ? 4 : 8;
+    g.moveTo(CX - Math.sin(t) * (rr + 1), CY - Math.cos(t) * (rr + 1)); g.lineTo(CX - Math.sin(t) * (rr + 1 + l), CY - Math.cos(t) * (rr + 1 + l));
+  }
+  g.stroke(); g.textAlign = 'center'; g.textBaseline = 'middle';
+  DIRS.forEach((d, i) => { const t = (i * 45 - face + 180) * D; label(d, CX - Math.sin(t) * (rr + 19), CY - Math.cos(t) * (rr + 19), d.length < 2 ? '500 17px' : '12px', css('--ink')) });
+  g.save(); g.beginPath(); g.arc(CX, CY, rr, 0, 7); g.fillStyle = red ? '#000' : skyColour(sunEl); g.fill(); g.clip();
+  g.strokeStyle = 'rgba(235,227,200,.2)'; for (const e of [30, 60]) ring(CX, CY, rr * (90 - e) / 90);
+  label('60°', CX, CY - rr / 3 + 9, '12px', 'rgba(235,227,200,.65)'); label('30°', CX, CY - rr * 2 / 3 + 9, '12px', 'rgba(235,227,200,.65)');
+  if (here && sky) {
+    sideral();
+    const fade = sunEl > 0 ? .4 : sunEl > -12 ? .7 : 1;
+    if (lay.lines) drawLines(fade);
+    if (lay.stars) drawStars(fade);
+    if (lay.deep) drawDeep(fade);
+    if (track && sel) {
+      g.strokeStyle = '#ebe3c8'; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath();
+      track.points.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...xy(p[1], p[2]))); g.stroke(); g.setLineDash([]);
+    }
+    if (lay.planets) drawBodies();
+    drawSats();
+  }
+  g.restore();
+  overlay();
+}
+function sideral() { // sets the star rotation for the current time and place
+  const s = (sky.lst + (now() - sky.t) / 864e5 * 360.98564737) * D;
+  cL = Math.cos(s); sL = Math.sin(s); cP = Math.cos(here.lat * D); sP = Math.sin(here.lat * D);
+}
+function drawLook(red, sunEl) {
+  CX = W / 2; CY = H / 2; camera(); Z = Math.max(1, 100 / look.fov);
+  g.fillStyle = red ? '#000' : skyColour(sunEl); g.fillRect(0, 0, W, H);
+  guides(red);
+  const fade = sunEl > 0 ? .4 : sunEl > -12 ? .7 : 1;
+  if (here && sky) {
+    sideral();
+    if (lay.lines) drawLines(fade);
+    if (lay.stars) drawStars(fade);
+    if (lay.deep) drawDeep(fade);
+  }
+  ground(red, sunEl);
+  if (here && sky) {
+    if (track && sel) {
+      g.strokeStyle = '#ebe3c8'; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); let up = false;
+      for (const p of track.points) { const q = xy(p[1], p[2]); if (!isFinite(q[0])) { up = false; continue } g[up ? 'lineTo' : 'moveTo'](...q); up = true }
+      g.stroke(); g.setLineDash([]);
+    }
+    if (lay.planets) drawBodies();
+    drawSats();
+  }
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const t = `Facing ${compass((look.az % 360 + 360) % 360)}, looking ${Math.round(look.alt)}° up · ` + (TOUCH ? 'drag to look around, pinch to zoom' : 'drag to look around, scroll to zoom');
+  g.font = '13px' + FONT; const w = g.measureText(t).width + 20;
+  g.fillStyle = 'rgba(16,28,40,.72)'; g.fillRect(W / 2 - w / 2, H - 30, w, 22); label(t, W / 2, H - 19, '13px', '#ebe3c8');
+  overlay();
+}
+function guides(red) { // altitude rings at 30° and 60°, and a mark straight overhead
+  g.strokeStyle = red ? 'rgba(200,200,200,.18)' : 'rgba(235,227,200,.18)'; g.lineWidth = 1; g.textAlign = 'left'; g.textBaseline = 'middle';
+  for (const e of [30, 60]) {
+    g.beginPath(); let up = false;
+    for (let a = 0; a <= 360; a += 2) { const p = xy(a, e); if (!isFinite(p[0])) { up = false; continue } g[up ? 'lineTo' : 'moveTo'](...p); up = true }
+    g.stroke();
+    const p = xy(look.az, e); if (seen(p)) label(e + '°', p[0] + 6, p[1] - 8, '12px', 'rgba(235,227,200,.6)');
+  }
+  const z = xy(0, 90);
+  if (seen(z)) { g.beginPath(); g.moveTo(z[0] - 7, z[1]); g.lineTo(z[0] + 7, z[1]); g.moveTo(z[0], z[1] - 7); g.lineTo(z[0], z[1] + 7); g.stroke(); label('Straight up', z[0] + 10, z[1] + 12, '12px', 'rgba(235,227,200,.6)') }
+}
+function ground(red, sunEl) { // everything below the horizon; the horizon maps to a circle in this projection
+  const a = xy(look.az, 0), b = xy(look.az + 90, 0), c = xy(look.az - 90, 0);
+  const d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
+  const sa = a[0] ** 2 + a[1] ** 2, sb = b[0] ** 2 + b[1] ** 2, sc = c[0] ** 2 + c[1] ** 2;
+  const ux = (sa * (b[1] - c[1]) + sb * (c[1] - a[1]) + sc * (a[1] - b[1])) / d, uy = (sa * (c[0] - b[0]) + sb * (a[0] - c[0]) + sc * (b[0] - a[0])) / d;
+  const r = Math.hypot(a[0] - ux, a[1] - uy), skyInside = (look.alt > 0) == (Math.hypot(CX - ux, CY - uy) < r);
+  g.fillStyle = red ? '#141414' : sunEl > 0 ? '#2f3b2c' : sunEl > -12 ? '#1c241b' : '#0d130f';
+  g.beginPath();
+  if (skyInside) { g.rect(0, 0, W, H); g.arc(ux, uy, r, 0, 7); g.fill('evenodd') } else { g.arc(ux, uy, r, 0, 7); g.fill() }
+  g.strokeStyle = red ? '#777' : 'rgba(235,227,200,.75)'; g.lineWidth = 1.5; g.beginPath(); g.arc(ux, uy, r, 0, 7); g.stroke();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 1;
+  for (let az = 0; az < 360; az += 15) {
+    const p = xy(az, 0), q = xy(az, -1.5); if (!seen(p)) continue;
+    g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke();
+    if (az % 45 == 0) { const t = xy(az, -4.5), n = DIRS[az / 45]; if (seen(t)) label(n, t[0], t[1], n.length < 2 ? '500 18px' : '13px', red ? '#aaa' : '#ebe3c8') }
+  }
+}
+/* ---------- from space: the globe, your cone of sky, and every satellite ---------- */
+const RE = 6371, GEO = 42164;
+let land = [], space = null, cat = null, cone = store.get('cone', 10), cam = store.get('cam', null), spaceBusy = false;
+let CC3 = [1, 0, 0], CR3 = [0, 1, 0], CU3 = [0, 0, 1], K = 1;
+const ll = (lat, lon, r) => [r * Math.cos(lat * D) * Math.cos(lon * D), r * Math.cos(lat * D) * Math.sin(lon * D), r * Math.sin(lat * D)];
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const v3 = p => [dot3(p, CR3), dot3(p, CU3), dot3(p, CC3)];   // camera coordinates in km: right, up, toward you
+const sc = q => [CX + q[0] * K, CY - q[1] * K];
+function camHome() { // look at your place from the south-west and a little below, so the cone is seen from the side
+  const la = here ? here.lat : 30, lo = here ? here.lon : 0;
+  cam = {lat: Math.max(-80, Math.min(80, la - 25)), lon: lo - 50, km: 14000}; store.set('cam', cam);
+}
+function cam3() {
+  if (!cam) camHome();
+  CC3 = ll(cam.lat, cam.lon, 1); CR3 = [-Math.sin(cam.lon * D), Math.cos(cam.lon * D), 0];
+  CU3 = [CC3[1] * CR3[2] - CC3[2] * CR3[1], CC3[2] * CR3[0] - CC3[0] * CR3[2], CC3[0] * CR3[1] - CC3[1] * CR3[0]];
+  K = Math.min(W, H) / 2 / cam.km;
+}
+(async () => { // coastlines: world-atlas land-110m (TopoJSON), decoded to rings of Earth-fixed points
+  try {
+    const t = await grab('land-110m.json'), [sx, sy] = t.transform.scale, [tx, ty] = t.transform.translate;
+    const arcs = t.arcs.map(a => { let x = 0, y = 0; return a.map(([dx, dy]) => { x += dx; y += dy; return [x * sx + tx, y * sy + ty] }) });
+    const ringOf = ix => ix.flatMap((i, k) => { const a = i < 0 ? arcs[~i].slice().reverse() : arcs[i]; return k ? a.slice(1) : a });
+    land = t.objects.land.geometries.flatMap(gm => gm.type == 'Polygon' ? [gm.arcs] : gm.arcs).flatMap(poly => poly.map((r, k) => k ? ringOf(r).reverse() : ringOf(r)))   // holes (lakes such as the Caspian) reversed: each ring now has its own area on the right
+      .map(r => r.map(([lo, la]) => ll(la, lo, RE)));
+  } catch {}
+})();
+async function pollSpace() {
+  if (view != 'space' || spaceBusy) return; spaceBusy = true;
+  try {
+    const j = await api.space(Math.round(now()), 5000);
+    if (!cat || cat.v != j.v || cat.ids.length != j.n) cat = await api.catalog();
+    if (cat.ids.length == j.n) space = j;
+  } catch {} finally { spaceBusy = false }
+}
+setInterval(() => { if (!document.hidden) pollSpace() }, 5000);
+
+function drawSpace(red) {
+  CX = W / 2; CY = H / 2; cam3(); Z = 1;
+  g.fillStyle = red ? '#000' : '#040912'; g.fillRect(0, 0, W, H);
+  let O = null, U, E, N;
+  if (here) {
+    O = ll(here.lat, here.lon, RE); U = ll(here.lat, here.lon, 1); E = [-Math.sin(here.lon * D), Math.cos(here.lon * D), 0];
+    N = [-Math.sin(here.lat * D) * Math.cos(here.lon * D), -Math.sin(here.lat * D) * Math.sin(here.lon * D), Math.cos(here.lat * D)];
+  }
+  const oFront = O && v3(O)[2] >= 0, back = [], front = []; let inside = 0, total = 0, mine = null;
+  if (space && cat) {
+    const dt = (now() - space.t) / 1000, p = space.p, s0 = Math.sin(cone * D);
+    for (let i = 0; i < space.n; i++) {
+      const j = i * 6; if (!p[j] && !p[j + 1] && !p[j + 2]) continue;
+      if (!on[cat.groups[i]]) continue;
+      const s = [p[j] + p[j + 3] * dt, p[j + 1] + p[j + 4] * dt, p[j + 2] + p[j + 5] * dt];
+      let inC = false;
+      if (O) { const d = [s[0] - O[0], s[1] - O[1], s[2] - O[2]]; inC = dot3(d, U) >= s0 * Math.hypot(...d) }
+      total++; if (inC) inside++;
+      const q = v3(s), row = [q, i, inC]; (q[2] < 0 ? back : front).push(row);
+      if (sel == cat.ids[i]) mine = row;
+    }
+  }
+  // far side first, then the Earth over it, then the near side
+  geoRing(false, red); sats3(back, true); if (O && !oFront) drawCone(O, U, E, N, red);
+  earth(red);
+  geoRing(true, red); if (O && oFront) drawCone(O, U, E, N, red); sats3(front, false);
+  if (O && mine && mine[2]) { // line of sight to the chosen satellite
+    const a = sc(v3(O)), b = sc(mine[0]); g.strokeStyle = '#ebe3c8'; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.setLineDash([]);
+  }
+  if (O && oFront) { const [x, y] = sc(v3(O)); dot(x, y, 5.5, '#ffd166'); g.strokeStyle = '#040912'; g.lineWidth = 1.5; ring(x, y, 5.5); g.textAlign = 'left'; g.textBaseline = 'middle'; label('You', x + 10, y + 12, '500 14px', '#fff3cf') }
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const t = !here ? 'Set a location to see your cone of sky' : !space ? 'Loading every satellite…'
+    : `${inside.toLocaleString()} of ${total.toLocaleString()} satellites inside your cone` + (W > 640 ? (TOUCH ? ' · drag to turn, pinch to zoom, double-tap to recentre' : ' · drag to turn, scroll to zoom, double-click to recentre') : '');
+  g.font = '13px' + FONT; const w = g.measureText(t).width + 20;
+  g.fillStyle = 'rgba(16,28,40,.8)'; g.fillRect(W / 2 - w / 2, H - 30, w, 22); label(t, W / 2, H - 19, '13px', '#ebe3c8');
+  overlay();
+}
+function sats3(list, far) {
+  for (const [q, i, inC] of list) {
+    const [x, y] = sc(q); if (!(x >= -5 && y >= -5 && x <= W + 5 && y <= H + 5)) continue;
+    const gi = cat.groups[i], me = sel == cat.ids[i], r = gi == 0 ? (inC ? 4 : 3) : inC ? 1.7 : 1;
+    g.globalAlpha = inC || me ? 1 : .28; g.fillStyle = col[gi];
+    if (gi == 0) { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.fill() } else g.fillRect(x - r, y - r, 2 * r, 2 * r);
+    g.globalAlpha = 1;
+    if (me) { g.strokeStyle = '#ebe3c8'; g.lineWidth = 2; ring(x, y, 10); g.textAlign = 'center'; label(cat.names[i], x, y - 19, '500 14px', '#fff') }
+    if ((inC || gi == 0 || me) && !(far && Math.hypot(q[0], q[1]) < RE)) hits.push({x, y, k: 'ssat', o: i, w: 7});
+  }
+}
+function line3(f, a, b, step) { // a curve on or around the Earth, front side only
+  let up = false;
+  for (let v = a; v <= b + 1e-9; v += step) { const q = v3(f(v)); if (q[2] < 0) { up = false; continue } const [x, y] = sc(q); g[up ? 'lineTo' : 'moveTo'](x, y); up = true }
+}
+function geoRing(near, red) {
+  g.strokeStyle = red ? 'rgba(160,160,160,.3)' : 'rgba(210,176,255,.3)'; g.lineWidth = 1; g.beginPath(); let up = false;
+  for (let lo = -180; lo <= 180; lo += 2) { const q = v3(ll(0, lo, GEO)); if ((q[2] >= 0) != near) { up = false; continue } const [x, y] = sc(q); g[up ? 'lineTo' : 'moveTo'](x, y); up = true }
+  g.stroke();
+  if (near) { const q = v3(ll(0, cam.lon + 60, GEO)); if (q[2] >= 0) { const [x, y] = sc(q); if (seen([x, y])) { g.textAlign = 'left'; label('Geostationary ring', x + 6, y - 10, '12px', 'rgba(210,176,255,.75)') } } }
+}
+function earth(red) {
+  const R0 = RE * K;
+  const grd = g.createRadialGradient(CX - R0 * .3, CY - R0 * .35, R0 * .1, CX, CY, R0);
+  grd.addColorStop(0, red ? '#262626' : '#2d6496'); grd.addColorStop(1, red ? '#121212' : '#123a5e');
+  g.fillStyle = grd; g.beginPath(); g.arc(CX, CY, R0, 0, 7); g.fill();
+  g.save(); g.beginPath(); g.arc(CX, CY, R0, 0, 7); g.clip();
+  g.fillStyle = red ? '#333' : '#557a4a'; g.beginPath();
+  for (const r of land) landRing(r);
+  g.fill('evenodd');
+  g.strokeStyle = 'rgba(235,227,200,.13)'; g.lineWidth = 1; g.beginPath();
+  for (let la = -60; la <= 60; la += 30) line3(lo => ll(la, lo, RE), -180, 180, 4);
+  for (let lo = -180; lo < 180; lo += 30) line3(la => ll(la, lo, RE), -90, 90, 4);
+  g.stroke();
+  if (space) { // night side: bounded by the near half of the day-night circle and the rim
+    const s = v3(space.sun), n = Math.hypot(s[0], s[1]);
+    g.fillStyle = 'rgba(2,6,16,.6)'; g.beginPath();
+    if (n < 1e-3) { if (s[2] < 0) g.arc(CX, CY, R0, 0, 7) }
+    else {
+      const a = [-s[1] / n, s[0] / n], h = [s[0] / n, s[1] / n], b = [-s[2] * h[0], -s[2] * h[1]];
+      for (let k = 0; k <= 60; k++) { const t = Math.PI * k / 60, x = Math.cos(t) * a[0] + Math.sin(t) * b[0], y = Math.cos(t) * a[1] + Math.sin(t) * b[1]; g[k ? 'lineTo' : 'moveTo'](CX + x * R0, CY - y * R0) }
+      for (let k = 0; k <= 60; k++) { const t = Math.PI * k / 60, x = -Math.cos(t) * a[0] - Math.sin(t) * h[0], y = -Math.cos(t) * a[1] - Math.sin(t) * h[1]; g.lineTo(CX + x * R0, CY - y * R0) }
+    }
+    g.fill();
+  }
+  g.restore();
+  g.strokeStyle = red ? 'rgba(150,150,150,.4)' : 'rgba(143,208,255,.4)'; g.lineWidth = 3; g.beginPath(); g.arc(CX, CY, R0 + 1.5, 0, 7); g.stroke();
+}
+/**
+ * Adds the visible part of one coastline ring to the current path. The ring is cut where it passes behind the
+ * Earth's edge, and the pieces are joined along the edge. Each ring's own area (land, or a lake for a hole ring,
+ * which was reversed on loading) lies on its right, so the edge is followed clockwise from where the coast leaves
+ * the near side to where it next comes back. The even-odd fill then cuts lakes out of the land around them.
+ */
+function landRing(ring) {
+  const q = ring.map(v3), n = q.length - 1, px = p => [CX + p[0] * K, CY - p[1] * K];   // rings repeat their first point at the end
+  let k = -1; for (let i = 0; i < n; i++) if (q[i][2] < 0) { k = i; break }
+  if (k < 0) { for (let i = 0; i < n; i++) g[i ? 'lineTo' : 'moveTo'](...px(q[i])); g.closePath(); return }   // all on the near side
+  const segs = []; let cur = null;
+  for (let s = 0; s < n; s++) { // walk once round, starting from a hidden point, collecting the visible stretches
+    const a = q[(k + s) % n], b = q[(k + s + 1) % n], av = a[2] >= 0, bv = b[2] >= 0;
+    if (av != bv) {
+      const t = a[2] / (a[2] - b[2]), ang = Math.atan2(a[1] + t * (b[1] - a[1]), a[0] + t * (b[0] - a[0])), I = [RE * Math.cos(ang), RE * Math.sin(ang)];
+      if (bv) cur = {pts: [I], in: ang}; else if (cur) { cur.pts.push(I); cur.out = ang; segs.push(cur); cur = null }
+    }
+    if (bv && cur) cur.pts.push(b);
+  }
+  if (!segs.length) return;                                                    // wholly on the far side
+  const used = segs.map(() => false), TAU = 2 * Math.PI;
+  for (let s0 = 0; s0 < segs.length; s0++) {
+    if (used[s0]) continue;
+    let s = s0, first = true;
+    while (!used[s]) {
+      used[s] = true;
+      for (const p of segs[s].pts) { g[first ? 'moveTo' : 'lineTo'](...px(p)); first = false }
+      const from = segs[s].out; let next = s0, gap = TAU;
+      segs.forEach((o, j) => { const d = ((from - o.in) % TAU + TAU) % TAU; if (d < gap && (!used[j] || j == s0)) { gap = d; next = j } });
+      for (let a = from - .04; a > from - gap; a -= .04) g.lineTo(...px([RE * Math.cos(a), RE * Math.sin(a)]));   // along the edge, clockwise
+      s = next;
+    }
+    g.closePath();
+  }
+}
+function drawCone(O, U, E, N, red) {
+  const L = Math.max(2000, Math.min(40000, cam.km * .5)), c0 = red ? '200,200,200' : '255,209,102';
+  const dir = (az, el) => { const ce = Math.cos(el * D), a = az * D; return [0, 1, 2].map(k => ce * Math.cos(a) * N[k] + ce * Math.sin(a) * E[k] + Math.sin(el * D) * U[k]) };
+  const at = (az, el, r = L) => { const d = dir(az, el); return sc(v3([O[0] + r * d[0], O[1] + r * d[1], O[2] + r * d[2]])) };
+  const ringAt = el => { const pts = []; for (let az = 0; az <= 360; az += 5) pts.push(at(az, el)); return pts };
+  const path = pts => { g.beginPath(); pts.forEach((p, k) => g[k ? 'lineTo' : 'moveTo'](...p)) };
+  const o = sc(v3(O)), rim = ringAt(cone);
+  // nested cones: the edge cone, then everything 30° up, then 60° up, each its own tint
+  const tint = e => red ? (e >= 60 ? '235,235,235' : e >= 30 ? '215,215,215' : c0) : e >= 60 ? '255,120,150' : e >= 30 ? '255,152,92' : c0;
+  const fan = (pts, rgb, a0, a1) => { // each slice filled on its own, so the near and far walls both show, like frosted glass
+    const grd = g.createRadialGradient(o[0], o[1], 0, o[0], o[1], L * K);
+    grd.addColorStop(0, `rgba(${rgb},${a0})`); grd.addColorStop(1, `rgba(${rgb},${a1})`); g.fillStyle = grd;
+    for (let k = 0; k < pts.length - 1; k++) { g.beginPath(); g.moveTo(...o); g.lineTo(...pts[k]); g.lineTo(...pts[k + 1]); g.closePath(); g.fill() }
+  };
+  fan(rim, c0, .16, .03);
+  for (const e of [30, 60]) if (e > cone + 4) fan(ringAt(e), tint(e), .14, .04);
+  // the label side: whichever compass direction sits furthest right on screen
+  let la = 0, best = -1e9; for (let az = 0; az < 360; az += 15) { const p = at(az, cone); if (p[0] > best && p[0] < W - 150 && p[1] > 20 && p[1] < H - 80) { best = p[0]; la = az } }
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  if (cone > 0) { g.strokeStyle = `rgba(${c0},.28)`; g.lineWidth = 1; g.setLineDash([2, 5]); path(ringAt(0)); g.stroke(); g.setLineDash([]); const p = at(la, 0); label('Horizon', p[0] + 6, p[1] + (cone < 20 ? 26 : 0), '12px', `rgba(${c0},.6)`) }
+  for (const e of [30, 60]) if (e > cone + 4) { // elevation rings inside the cone
+    g.strokeStyle = `rgba(${tint(e)},.75)`; g.lineWidth = 1.2; g.setLineDash([6, 5]); path(ringAt(e)); g.stroke(); g.setLineDash([]);
+    const p = at(la, e); label(e + '° up', p[0] + 6, p[1], '500 12px', `rgba(${tint(e)},1)`);
+  }
+  g.strokeStyle = `rgba(${c0},.85)`; g.lineWidth = 1.6; path(rim); g.stroke();
+  const pe = at(la, cone); label(`${cone}° up (cone edge)`, pe[0] + 6, pe[1] + 12, '500 12px', `rgba(${c0},1)`);
+  g.lineWidth = 1; g.strokeStyle = `rgba(${c0},.45)`; g.beginPath();
+  for (const az of [0, 90, 180, 270]) { g.moveTo(...o); g.lineTo(...at(az, cone)) }
+  g.stroke(); g.textAlign = 'center';
+  for (const [n, az] of [['N', 0], ['E', 90], ['S', 180], ['W', 270]]) { const p = at(az, cone, L * 1.07); if (seen(p)) label(n, p[0], p[1], '500 14px', `rgba(${c0},1)`) }
+  const z = at(0, 90); g.strokeStyle = `rgba(${c0},.7)`; g.beginPath(); g.moveTo(...o); g.lineTo(...z); g.stroke();
+  g.textAlign = 'left'; label('Straight up', z[0] + 6, z[1] - 8, '12px', `rgba(${c0},.9)`);
+}
+function pickFar(i) { // a satellite below your horizon, chosen in the space view
+  close(); sel = cat.ids[i]; track = null;
+  const j = i * 6, p = space.p, h = Math.hypot(p[j], p[j + 1], p[j + 2]) - RE;
+  card(cat.names[i], [['Where to look', 'Below your horizon right now'], ['Height above Earth', km(h)], ['Catalogue number', cat.ids[i]]]);
+}
+function overlay() {
+  if (sel && sky) { const s = sky.sats.find(s => s[0] == sel); if (s && $('lv')) { const [a, e] = where(s, frac()); $('lv').textContent = e < 0 ? 'Below the horizon' : `${e.toFixed(0)}° up, ${compass(a)}` } }
+  const d = new Date(now()), m = Math.abs(offset);
+  $('clock').textContent = d.toLocaleString([], {weekday: 'short', hour: 'numeric', minute: '2-digit', second: offset ? undefined : '2-digit'}) + (offset ? ` (${offset > 0 ? '+' : '−'}${Math.floor(m / 60)}h ${m % 60}m)` : '');
+  const h = hover && !drag ? near(hover) : null; $('tip').style.display = h ? 'block' : 'none'; cv.classList.toggle('hit', !!h);
+  if (h) { $('tip').textContent = title(h); $('tip').style.left = Math.max(80, Math.min(W - 80, h.x)) + 'px'; $('tip').style.top = Math.max(50, h.y) + 'px' }
+}
+function drawLines(fade) {
+  g.strokeStyle = `rgba(150,185,220,${.34 * fade + .06})`; g.lineWidth = 1; g.beginPath();
+  for (const l of lines) { let p = null; for (const v of l) { const [a, e] = eq(v); let q = e > -12 ? xy(a, e) : null; if (q && !isFinite(q[0])) q = null; if (p && q) { g.moveTo(...p); g.lineTo(...q) } p = q } }
+  g.stroke();
+  for (const n of names) { if (n.r > (Z > 1.6 ? 3 : Z > 1 ? 2 : 1)) continue; const [a, e] = eq(n.v), p = xy(a, e); if (e > 6 && seen(p)) label(n.n, ...p, '13px', `rgba(170,200,230,${.75 * fade + .1})`) }
+}
+function drawStars(fade) {
+  for (const s of stars) {
+    const [a, e] = eq(s.v); if (e < 0) continue;
+    const [x, y] = xy(a, e); if (!(x >= 0 && y >= 0 && x <= W && y <= H)) continue;
+    g.globalAlpha = fade * Math.min(1, 1.25 - .13 * Math.max(0, s.m)); dot(x, y, Math.max(.45, 2.9 - .46 * s.m) * Math.sqrt(Z), starColour(s.b)); g.globalAlpha = 1;
+    if (s.m < (Z > 2 ? 6 : 3.2)) hits.push({x, y, k: 'star', o: s, a, e, w: 6});
+    if (s.n && s.m < (Z > 2 ? 3 : 1.3)) { g.textAlign = 'left'; label(s.n, x + 7, y - 6, '12px', `rgba(255,246,224,${.85 * fade})`); g.textAlign = 'center' }
+  }
+}
+function drawDeep(fade) {
+  g.lineWidth = 1.2;
+  for (const m of deep) {
+    const [a, e] = eq(m.v); if (e < 0) continue; const [x, y] = xy(a, e); if (!seen([x, y])) continue;
+    g.strokeStyle = `rgba(242,170,196,${.75 * fade})`; g.beginPath(); g.ellipse(x, y, 4.5, 2.8, -.5, 0, 7); g.stroke();
+    hits.push({x, y, k: 'deep', o: m, a, e, w: 7}); if (Z > 2) label(m.id, x, y + 12, '11px', `rgba(242,170,196,${fade})`);
+  }
+}
+function drawBodies() {
+  const used = [];
+  for (const b of sky.bodies) {
+    const [n, az, e] = b; if (e < -.6 || !seen(xy(az, e))) continue;
+    const [x, y] = xy(az, e), r = n == 'Sun' ? 12 : n == 'Moon' ? 10 : n == 'Uranus' || n == 'Neptune' ? 2.6 : 4.5;
+    if (n == 'Moon') moon(x, y, r, b[4]); else dot(x, y, r, PLANET[n] || '#fff8e4');
+    if (n == 'Saturn') { g.strokeStyle = PLANET.Saturn; g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y, 9, 3, -.4, 0, 7); g.stroke() }
+    const lx = e < 14 ? x + Math.sign(CX - x) * Math.min(34, Math.abs(CX - x) / 4) : x, up = y - r - 11, dn = y + r + 11;
+    const free = v => !used.some(u => Math.abs(u[0] - lx) < 62 && Math.abs(u[1] - v) < 15), ly = (e < 8 && y > CY) || !free(dn) ? up : dn;
+    used.push([lx, ly]); label(n, lx, ly, '500 14px', '#fff3cf'); hits.push({x, y, k: 'body', o: b, a: az, e, w: r + 4});
+  }
+}
+function moon(x, y, r, lit) { // bright limb faces the Sun
+  // aim at a point a few degrees from the Moon toward the Sun, which is on screen even when the Sun is not
+  const s = sky.bodies[0], m = sky.bodies.find(b => b[0] == 'Moon'), mv = uv(m[1], m[2]), sv = uv(s[1], s[2]), c = mv[0] * sv[0] + mv[1] * sv[1] + mv[2] * sv[2];
+  const dv = sv.map((v, i) => v - c * mv[i]), dn = Math.hypot(...dv) || 1, tv = mv.map((v, i) => v + .05 * dv[i] / dn);
+  const p = xy((Math.atan2(tv[0], tv[1]) / D + 360) % 360, Math.atan2(tv[2], Math.hypot(tv[0], tv[1])) / D), q = 1 - 2 * lit;
+  g.save(); g.translate(x, y); g.rotate(Math.atan2(p[1] - y, p[0] - x)); dot(0, 0, r, '#5b6675');
+  g.fillStyle = '#f6f2e2'; g.beginPath(); g.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); g.ellipse(0, 0, Math.abs(q) * r, r, 0, Math.PI / 2, -Math.PI / 2, q > 0); g.fill(); g.restore();
+}
+function drawSats() {
+  const k = frac(); if (k < -3 || k > 6) return;
+  for (const s of sky.sats) {
+    const [a, e] = where(s, k), me = sel == s[0]; if (e < 0 || !(shown(s, e) || me)) continue;
+    const [x, y] = xy(a, e); if (!(x >= -9 && y >= -9 && x <= W + 9 && y <= H + 9)) continue;
+    const st = s[2] == 0, r = (st ? 6 : 1.9) * Math.min(1.8, Math.sqrt(Z));
+    g.globalAlpha = s[9] || st || me ? 1 : .55; g.fillStyle = col[s[2]];
+    if (st) { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.fill() } else g.fillRect(x - r, y - r, 2 * r, 2 * r);
+    g.globalAlpha = 1;
+    if (me) { g.strokeStyle = '#ebe3c8'; g.lineWidth = 2; ring(x, y, 12); label(s[1], x, y - 21, '500 15px', '#fff') }
+    hits.push({x, y, k: 'sat', o: s, a, e, w: st ? 11 : 8});
+  }
+}
+const title = h => h.k == 'ssat' ? cat.names[h.o] : h.k == 'sat' ? h.o[1] : h.k == 'body' ? h.o[0] : h.k == 'star' ? h.o.n || h.o.alt || 'Star' : h.o.n == h.o.id ? h.o.id : `${h.o.n} (${h.o.id})`;
+function near(p) {
+  let best = null, m = 1e9;
+  for (const h of hits) { const d = Math.hypot(h.x - p[0], h.y - p[1]), score = d - (h.k == 'body' || (h.k == 'sat' && h.o[2] == 0) ? 6 : h.k == 'sat' ? 2 : 0); if (d < h.w + 4 && score < m) { m = score; best = h } }
+  return best;
+}
+
+/* ---------- details card ---------- */
+const tm = t => new Date(t).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}), km = n => Math.round(n).toLocaleString() + ' km';
+function card(name, rows, note) {
+  const p = $('pick'), x = el('button', '×', 'x'), dl = el('dl');
+  p.hidden = false; x.setAttribute('aria-label', 'Close details'); x.onclick = close;
+  for (const [k, v, id] of rows) { const dd = el('dd', v); if (id) dd.id = id; dl.append(el('dt', k), dd) }
+  p.replaceChildren(x, el('h2', name), dl, ...(note ? [el('p', note)] : []));
+}
+function close() { sel = track = null; $('pick').hidden = true }
+async function pick(id) {
+  const s = sky.sats.find(s => s[0] == id); if (!s) return close();
+  sel = id; track = null;
+  if (view == 'look') { // turn to face it if it is out of view
+    const [a, e] = where(s, frac()), p = xy(a, e);
+    if (e >= 0 && !(p[0] > 50 && p[1] > 50 && p[0] < W - 50 && p[1] < H - 50)) { look.az = a; look.alt = Math.max(15, Math.min(90, e)); store.set('look', look) }
+  }
+  const look = ['Where to look', '', 'lv'], rows = [['Distance from you', km(s[7])], ['Height above Earth', km(s[8])], ['Speed', s[10].toFixed(1) + ' km/s'], ['In sunlight', s[9] ? 'Yes' : 'No, in Earth’s shadow'], ['Catalogue number', s[0]]];
+  card(s[1], [look, ...rows]);
+  try {
+    const t = await api.track(id, here.lat, here.lon, Math.round(now()));
+    if (sel != id || !t.points) return; track = t;
+    const x = [], m = t.period;
+    if (t.rise) x.push(['Rose at', tm(t.rise)]); if (t.rise || t.set) x.push(['Highest', `${t.maxEl.toFixed(0)}° at ${tm(t.maxTime)}`]); if (t.set) x.push(['Sets at', tm(t.set)]);
+    card(s[1], [look, ...x, ...rows, ['One orbit', m < 120 ? Math.round(m) + ' min' : (m / 60).toFixed(1) + ' hours']], t.rise || t.set ? '' : 'Stays above your horizon for at least 12 hours either side of this time.');
+  } catch {}
+}
+function choose(h) {
+  if (h.k == 'sat') return pick(h.o[0]);
+  if (h.k == 'ssat') { const id = cat.ids[h.o]; return sky && sky.sats.some(s => s[0] == id) ? pick(id) : pickFar(h.o) }
+  close(); const look = ['Where to look', `${Math.max(0, h.e).toFixed(0)}° up, ${compass((h.a + 360) % 360)}`], o = h.o;
+  if (h.k == 'body') card(o[0], [look, ['Distance', o[0] == 'Moon' ? km(o[3]) : (o[3] / 1e6).toFixed(0) + ' million km'], ...(o[0] == 'Sun' ? [] : [['Lit by the Sun', Math.round(o[4] * 100) + '%']])], o[0] == 'Sun' ? 'Never look at the Sun directly or through binoculars or a telescope.' : '');
+  else if (h.k == 'star') card(title(h), [look, ['Magnitude', o.m.toFixed(1)], ...(o.n && o.alt ? [['Designation', o.alt]] : [])]);
+  else card(title(h), [look, ['Catalogue', o.d || o.id], ['Magnitude', String(o.m)]]);
+}
+
+/* ---------- side panel ---------- */
+GROUPS.forEach((n, i) => {
+  const l = el('label'), c = el('input'), b = el('b', ''); c.type = 'checkbox'; c.checked = !!on[i]; b.id = 'n' + i; l.style.setProperty('--c', `var(--g${i})`);
+  c.onchange = () => { on[i] = +c.checked; store.set('groups', on); panel() }; l.append(c, el('span', n), b); $('groups').append(l);
+});
+for (const k in LAYERS) { const l = el('label'), c = el('input'); c.type = 'checkbox'; c.checked = !!lay[k]; c.onchange = () => { lay[k] = +c.checked; store.set('layers', lay) }; l.append(c, el('span', LAYERS[k])); $('layers').append(l) }
+const text = (id, t) => { if ($(id).textContent != t) $(id).textContent = t };
+let listKey = null, placeMsg = '';
+function say(t) { placeMsg = t; text('msg', t || sky?.problem || starMsg) }
+function panel() {
+  if (!sky) return;
+  const k = frac(), up = sky.sats.map(s => [s, ...where(s, k)]).filter(r => r[2] >= 0), n = GROUPS.map(() => 0), sunEl = sky.bodies[0][2];
+  up.forEach(r => n[r[0][2]]++); n.forEach((v, i) => text('n' + i, v.toLocaleString()));
+  if (sky.total) {
+    const lit = up.filter(r => r[0][9]).length, all = sky.backup ? `Out of ${sky.total.toLocaleString()} space stations and bright satellites, CelesTrak’s backup list. ` : `Out of ${sky.total.toLocaleString()} active satellites. `;
+    text('head', `${up.length.toLocaleString()} satellites above ${here.short}`);
+    text('sub', all + (sunEl > -6 ? `The sky is ${sunEl > -.8 ? 'in daylight' : 'still bright with twilight'}, so almost none can be seen by eye.` : `${lit.toLocaleString()} are in sunlight against a dark sky. The brighter ones in low orbit may be visible by eye.`));
+  } else { text('head', `The sky above ${here.short}`); text('sub', sky.loading ? 'Downloading the satellite list…' : 'No satellite list yet.') }
+  say(placeMsg);
+  $('retry').hidden = !sky.held;
+  $('quit').hidden = sky.local === false || !api.quit;
+  const net = sky.net || []; $('net').hidden = !net.length;
+  text('net', net.length ? `On a phone or tablet on the same Wi-Fi, open ${net.join(' or ')} and accept the one-time security warning.` : '');
+  text('age', sky.dataTime ? `${sky.backup ? 'Backup list of bright satellites' : 'Satellite list'} downloaded ${new Date(sky.dataTime).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}.` : '');
+  const q = $('s').value.trim().toLowerCase(), r = up.filter(x => shown(x[0], x[2]) && (!q || x[0][1].toLowerCase().includes(q) || x[0][0] == q)).sort((a, b) => b[2] - a[2]).slice(0, q ? 40 : 12);
+  const key = r.map(x => x[0][0]).join() + '|' + q + sky.total;
+  if (key != listKey) {
+    listKey = key; const focus = document.activeElement?.dataset?.id;
+    $('list').replaceChildren(...r.map(x => { const li = el('li'), b = el('button'), i = el('i'); i.style.background = `var(--g${x[0][2]})`; b.dataset.id = x[0][0]; b.append(i, el('span', x[0][1]), el('b', '')); b.onclick = () => { pick(x[0][0]); $('pick').scrollIntoView({block: 'nearest'}) }; li.append(b); return li }));
+    if (focus) [...$('list').querySelectorAll('button')].find(b => b.dataset.id == focus)?.focus({preventScroll: true});
+    if (!r.length && sky.total) $('list').append(el('li', q ? 'Nothing overhead matches that.' : 'Nothing to show. Turn on a satellite group above.', 'soft'));
+  }
+  r.forEach((x, i) => { const b = $('list').children[i]?.querySelector('b'); if (b) b.textContent = `${Math.floor(x[2])}° ${DIRS[Math.round(x[1] / 45) % 8]}` });
+}
+
+/* ---------- polling ---------- */
+let busy = null;
+async function poll() {
+  if (!here) return;
+  const job = busy = {}, p = here;
+  try {
+    const j = await api.sky(p.lat, p.lon, Math.round(now()), 6000);
+    if (job == busy) { sky = j; panel() }
+  } catch { if (job == busy) text('msg', api.stopped) }
+}
+setInterval(() => { if (!document.hidden) poll() }, 4000); setInterval(panel, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) poll() });
+let last = 0; (function loop(t) { if (t - last > 60 || drag) { last = t; draw() } requestAnimationFrame(loop) })(0);
+
+/* ---------- location ---------- */
+function go(lat, lon, short) { here = {lat: +lat, lon: +lon, short}; store.set('place', here); cam = null; store.set('cam', null); $('choices').replaceChildren(); close(); sky = null; say(''); text('head', 'Finding your sky…'); text('sub', ''); poll() }
+$('f').onsubmit = async e => {
+  e.preventDefault(); const q = $('q').value.trim(); if (!q) return; $('choices').replaceChildren();
+  const m = q.match(/^(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)$/);
+  if (m && Math.abs(m[1]) <= 90 && Math.abs(m[2]) <= 180) return go(m[1], m[2], `${(+m[1]).toFixed(2)}, ${(+m[2]).toFixed(2)}`);
+  say('Looking up that address…');
+  try {
+    const a = await api.place(q), short = p => p.name || p.display_name.split(',').slice(0, 2).join(','); say('');
+    if (!a.length) say('No match. Try adding the city and country, or enter latitude and longitude.');
+    else if (a.length == 1) go(a[0].lat, a[0].lon, short(a[0]));
+    else $('choices').append(...a.map(p => { const b = el('button', p.display_name); b.onclick = () => go(p.lat, p.lon, short(p)); return b }));
+  } catch { say('Address search is not reachable. You can enter latitude and longitude instead.') }
+};
+$('here').onclick = () => {
+  if (!window.isSecureContext) return say('Browsers only share your location with secure pages. On another device, open the https:// address shown on the computer running Sky Overhead, or enter an address here.');
+  if (!navigator.geolocation) return say('This browser cannot share a location. Enter an address instead.');
+  say('Asking your browser for the location…');
+  navigator.geolocation.getCurrentPosition(p => go(p.coords.latitude, p.coords.longitude, 'you'),
+    e => say(e.code == 1 ? 'Location sharing is blocked for this page. Allow it in the browser’s site settings, or enter an address.' : 'This device could not work out its location. Enter an address instead.'), {timeout: 15000, maximumAge: 600000});
+};
+
+/* ---------- time and view ---------- */
+let slide;
+$('off').oninput = () => { offset = +$('off').value; clearTimeout(slide); slide = setTimeout(async () => { await poll(); pollSpace(); if (sel) pick(sel) }, 60) };
+$('retry').onclick = async () => {
+  try {
+    const j = await api.retry();
+    say(j.ok ? 'Asking CelesTrak for the satellite list…' : `Please wait ${j.minutes} more minute${j.minutes == 1 ? '' : 's'} before trying again, so CelesTrak doesn’t block this ${api.quit ? 'computer' : 'device'}.`);
+    if (j.ok) setTimeout(() => { say(''); poll() }, 4000);
+  } catch { say(api.stopped) }
+};
+$('now').onclick = () => { $('off').value = 0; $('off').oninput() };
+$('s').oninput = $('lit').onchange = $('high').onchange = panel;
+$('night').onclick = () => $('night').setAttribute('aria-pressed', document.documentElement.classList.toggle('red'));
+$('quit').onclick = async () => { if (!api.quit) return; await api.quit().catch(() => {}); here = null; document.body.innerHTML = '<h1 style="grid-column:1/3;place-self:center;padding:24px">Sky Overhead has stopped. You can close this tab.</h1>'; throw 0 };
+function zoomAt(f, x, y) {
+  if (view == 'look') { look.fov = Math.max(12, Math.min(160, look.fov / f)); store.set('look', look); return }
+  if (view == 'space') { if (!cam) camHome(); cam.km = Math.max(7000, Math.min(70000, cam.km / f)); store.set('cam', cam); return }
+  const z = Math.max(1, Math.min(12, zoom * f)), k = z / zoom; pan = z == 1 ? [0, 0] : [(x - W / 2) * (1 - k) + pan[0] * k, (y - H / 2) * (1 - k) + pan[1] * k]; zoom = z }
+$('zin').onclick = () => zoomAt(1.5, W / 2, H / 2); $('zout').onclick = () => zoomAt(1 / 1.5, W / 2, H / 2);
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * .0015), e.offsetX, e.offsetY) }, {passive: false});
+const ptr = new Map(), ang = p => Math.atan2(p[1] - CY, p[0] - CX) / D;
+cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.offsetX, e.offsetY]); drag = {x: e.offsetX, y: e.offsetY, moved: ptr.size > 1} };
+cv.onpointermove = e => {
+  const p = [e.offsetX, e.offsetY], old = ptr.get(e.pointerId);
+  if (!old || !drag) { hover = e.pointerType == 'mouse' ? p : null; return }
+  if (ptr.size == 2) { // pinch
+    const o = [...ptr].find(q => q[0] != e.pointerId)[1], a = Math.hypot(old[0] - o[0], old[1] - o[1]), b = Math.hypot(p[0] - o[0], p[1] - o[1]);
+    if (a > 5) zoomAt(b / a, (p[0] + o[0]) / 2, (p[1] + o[1]) / 2); drag.moved = true;
+  } else {
+    if (Math.hypot(p[0] - drag.x, p[1] - drag.y) > 5) drag.moved = true;
+    if (drag.moved && view == 'space') { // turn the globe: the ground under the pointer follows it
+      cv.classList.add('drag'); const a = 1 / (K * RE * D);
+      cam.lon = cam.lon - (p[0] - old[0]) * a; cam.lat = Math.max(-89, Math.min(89, cam.lat + (p[1] - old[1]) * a));
+    } else if (drag.moved && view == 'look') { // grab the sky: drag right turns you left, drag down tilts your head up
+      cv.classList.add('drag'); const dpp = 1 / (S * D);
+      look.az = ((look.az - (p[0] - old[0]) * dpp / Math.max(.3, Math.cos(look.alt * D))) % 360 + 360) % 360;
+      look.alt = Math.max(-15, Math.min(90, look.alt + (p[1] - old[1]) * dpp));
+    } else if (drag.moved) { cv.classList.add('drag'); if (zoom > 1) pan = [pan[0] + p[0] - old[0], pan[1] + p[1] - old[1]]; else face = (face + ang(p) - ang(old) + 720) % 360 }
+  }
+  ptr.set(e.pointerId, p);
+};
+cv.onpointerup = cv.onpointercancel = e => {
+  ptr.delete(e.pointerId);
+  if (drag && !drag.moved && e.type == 'pointerup') { const h = near([e.offsetX, e.offsetY]); h ? choose(h) : close() }
+  if (!ptr.size) { drag = null; cv.classList.remove('drag'); if (view == 'look') store.set('look', look); if (view == 'space') store.set('cam', cam) }
+};
+cv.ondblclick = () => { if (view == 'space') camHome() };
+const VIEWS = {
+  look: 'The sky as you see it standing outside, with the ground and horizon at the bottom. Drag to look around.',
+  dome: 'Map of the whole sky above you. The centre is straight up and the rim is the horizon. The list beside it names what is highest.',
+  space: 'Earth seen from space, with your location, the cone of sky you can see from there, and every satellite. Satellites inside the cone are bright. Drag to turn the globe.'
+};
+function setView(v) {
+  if (!VIEWS[v]) v = 'look';
+  view = v; store.set('view', v);
+  for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.v == v);
+  $('conebox').hidden = v != 'space'; cv.setAttribute('aria-label', VIEWS[v]);
+  if (v == 'space') pollSpace();
+}
+for (const b of $('modes').children) b.onclick = () => setView(b.dataset.v);
+const coneText = () => { $('conev').textContent = cone + '° above the horizon' };
+$('cone').value = cone; coneText();
+$('cone').oninput = () => { cone = +$('cone').value; store.set('cone', cone); coneText() };
+setView(view);
+cv.onpointerleave = () => { hover = null };
+if (here) { text('head', 'Finding your sky…'); text('sub', ''); poll() }
+</script></body></html>
